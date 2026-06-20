@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShadowSeed</string>
+    <string name="scan_hint">Scan to download the app</string>
+    <string name="starting">Starting server…</string>
+    <string name="find_and_download">Find nearby &amp; download</string>
+    <string name="receive_instead">Receive instead</string>
+    <string name="seed_in_background">Seed in background</string>
+</resources>

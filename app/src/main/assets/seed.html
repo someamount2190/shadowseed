@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShadowSeed</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#000;color:#eee;margin:0;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;
+       min-height:100vh;text-align:center;padding:24px}
+  button{font-size:18px;padding:14px 28px;border:0;border-radius:10px;
+         background:#1db954;color:#000;font-weight:600;margin-top:24px}
+  #status{margin-top:20px;color:#9aa;font-size:14px;white-space:pre-line}
+  code{color:#1db954}
+</style>
+</head>
+<body>
+  <h2>ShadowSeed</h2>
+  <p>No shared network detected.<br>Search for a nearby seed over Bluetooth.</p>
+  <button id="scan">Search nearby…</button>
+  <div id="status"></div>
+
+<script>
+// Seed beacon service UUID (must match SeedBeacon.SERVICE_UUID on the Android side).
+const SERVICE = "8b1d0f9a-7c3e-4a21-9b6e-5f2d1c0a7e44";
+const statusEl = document.getElementById("status");
+const log = m => statusEl.textContent = m;
+
+// Decode 6-byte service data (4 bytes IPv4 + 2 bytes port, big-endian) -> "ip:port".
+function decode(view){
+  if(!view || view.byteLength < 6) return null;
+  const b = new Uint8Array(view.buffer || view);
+  const ip = `${b[0]}.${b[1]}.${b[2]}.${b[3]}`;
+  const port = (b[4] << 8) | b[5];
+  return port ? `${ip}:${port}` : null;
+}
+
+async function scan(){
+  if(!navigator.bluetooth){ log("Web Bluetooth not supported in this browser."); return; }
+  log("Requesting Bluetooth…");
+  try{
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE] }],
+      optionalServices: [SERVICE]
+    });
+    log("Listening for advertisements…");
+    device.addEventListener("advertisementreceived", e => {
+      const data = e.serviceData && e.serviceData.get(SERVICE);
+      const hostPort = decode(data);
+      if(hostPort){
+        log("Found seed at " + hostPort + " — downloading…");
+        window.location.href = `http://${hostPort}/bootstrap.apk`;
+      }
+    });
+    if(device.watchAdvertisements) await device.watchAdvertisements();
+  }catch(err){
+    log("Scan failed: " + err.message);
+  }
+}
+document.getElementById("scan").addEventListener("click", scan);
+</script>
+</body>
+</html>
